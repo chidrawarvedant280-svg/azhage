@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D "I Love You" Flower — Every Language</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #09040c;
+      --panel-bg: rgba(20, 10, 26, 0.72);
+      --panel-border: rgba(255, 148, 198, 0.24);
+      --accent: #ff6aa8;
+      --accent-soft: #ffb3d4;
+      --text-main: #fff2f8;
+      --text-muted: rgba(255, 224, 238, 0.68);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 44%, #290a20 0%, #120514 48%, #060208 100%);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text-main);
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    /* Top Header */
+    .top-bar {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+      z-index: 20;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .brand-pill {
+      pointer-events: auto;
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 10px 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffd6e8 0%, #ff4d94 70%);
+      box-shadow: 0 0 10px #ff4d94;
+      flex-shrink: 0;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .top-actions {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      color: var(--text-main);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 106, 168, 0.22);
+      border-color: rgba(255, 158, 204, 0.55);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn.active {
+      background: rgba(255, 77, 148, 0.32);
+      border-color: #ff7eb3;
+      color: #ffffff;
+    }
+
+    /* Language Inspector Toast */
+    .inspector-card {
+      position: fixed;
+      bottom: 92px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: rgba(24, 10, 30, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 148, 198, 0.45);
+      border-radius: 18px;
+      padding: 10px 20px;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 25;
+      box-shadow: 0 12px 36px rgba(255, 51, 133, 0.25);
+      max-width: calc(100vw - 32px);
+    }
+
+    .inspector-card.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .inspector-phrase {
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffd6ea;
+      text-shadow: 0 0 14px rgba(255, 105, 180, 0.55);
+      line-height: 1.25;
+    }
+
+    .inspector-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .inspector-meta strong {
+      color: #ff9ec7;
+      font-weight: 600;
+    }
+
+    /* Bottom Dock */
+    .bottom-dock {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--panel-border);
+      border-radius: 20px;
+      padding: 9px 14px;
+      z-index: 20;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+      max-width: calc(100vw - 24px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .dock-divider {
+      width: 1px;
+      height: 22px;
+      background: rgba(255, 179, 212, 0.2);
+    }
+
+    .dock-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 179, 212, 0.18);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .dock-btn:hover {
+      background: rgba(255, 106, 168, 0.25);
+      border-color: rgba(255, 158, 204, 0.5);
+    }
+
+    .dock-btn.active {
+      background: rgba(255, 77, 148, 0.38);
+      border-color: #ff85b8;
+      color: #fff;
+    }
+
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 82px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 179, 212, 0.28);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ff7eb3;
+      border: 2px solid #fff0f6;
+      box-shadow: 0 0 8px rgba(255, 77, 148, 0.8);
+    }
+
+    .swatch-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+
+    .swatch:hover {
+      transform: scale(1.16);
+    }
+
+    .swatch.active {
+      border-color: #ffffff;
+      transform: scale(1.18);
+      box-shadow: 0 0 10px rgba(255, 140, 195, 0.85);
+    }
+
+    /* Search Drawer */
+    .search-drawer {
+      position: fixed;
+      top: 72px;
+      right: 16px;
+      width: 272px;
+      max-width: calc(100vw - 32px);
+      max-height: calc(100vh - 180px);
+      background: rgba(18, 8, 24, 0.92);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 12px;
+      z-index: 30;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
+    }
+
+    .search-drawer.open {
+      display: flex;
+    }
+
+    .search-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 179, 212, 0.28);
+      border-radius: 10px;
+      padding: 8px 11px;
+      color: #fff;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: #ff7eb3;
+      background: rgba(255, 255, 255, 0.11);
+    }
+
+    .search-input::placeholder {
+      color: rgba(255, 210, 232, 0.45);
+    }
+
+    .lang-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 290px;
+      padding-right: 4px;
+    }
+
+    .lang-list::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .lang-list::-webkit-scrollbar-thumb {
+      background: rgba(255, 126, 179, 0.35);
+      border-radius: 99px;
+    }
+
+    .lang-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 7px 10px;
+      text-align: left;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      transition: all 0.15s ease;
+    }
+
+    .lang-item:hover {
+      background: rgba(255, 106, 168, 0.2);
+      border-color: rgba(255, 158, 204, 0.38);
+    }
+
+    .lang-item-phrase {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #ffd6ea;
+    }
+
+    .lang-item-name {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Reel Mode (UI Hidden) */
+    body.reel-mode .top-bar,
+    body.reel-mode .bottom-dock,
+    body.reel-mode .search-drawer {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-8px);
+    }
+
+    body.reel-mode .bottom-dock {
+      transform: translateX(-50%) translateY(16px);
+    }
+
+    .restore-ui-btn {
+      position: fixed;
+      top: 14px;
+      right: 16px;
+      z-index: 35;
+      background: rgba(20, 10, 26, 0.62);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 148, 198, 0.3);
+      color: #ffd6ea;
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 12px;
+      cursor: pointer;
+      display: none;
+    }
+
+    body.reel-mode .restore-ui-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    @media (max-width: 600px) {
+      .brand-sub {
+        display: none;
+      }
+      .dock-divider {
+        display: none;
+      }
+      .bottom-dock {
+        gap: 6px;
+        padding: 8px 10px;
+      }
+      input[type="range"] {
+        width: 64px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container" aria-label="Interactive 3D pink flower made of I love you in over 100 languages"></div>
+
+  <header class="top-bar">
+    <div class="brand-pill">
+      <div class="brand-title">
+        <span class="brand-dot"></span>
+        <span>Bloom of "I Love You"</span>
+      </div>
+      <div class="brand-sub" id="stats-sub">105 languages · Drag to orbit · Scroll or pinch to zoom inside petals</div>
+    </div>
+
+    <div class="top-actions">
+      <button class="icon-btn" id="btn-search" type="button" title="Find any language">
+        <span>Find Language</span>
+      </button>
+      <button class="icon-btn" id="btn-reel" type="button" title="Hide UI for clean full-screen view">
+        <span>Reel Mode</span>
+      </button>
+    </div>
+  </header>
+
+  <button class="restore-ui-btn" id="btn-restore-ui" type="button">Show Controls</button>
+
+  <aside class="search-drawer" id="search-drawer" aria-label="Language finder">
+    <input
+      type="text"
+      id="lang-search-input"
+      class="search-input"
+      placeholder="Search language or phrase..."
+      autocomplete="off"
+    />
+    <div class="lang-list" id="lang-list"></div>
+  </aside>
+
+  <div class="inspector-card" id="inspector-card" aria-live="polite">
+    <div class="inspector-phrase" id="inspector-phrase">I love you</div>
+    <div class="inspector-meta" id="inspector-meta"><strong>English</strong></div>
+  </div>
+
+  <nav class="bottom-dock" aria-label="Flower controls">
+    <div class="dock-group">
+      <button class="dock-btn active" id="btn-rotate" type="button">Auto-Spin</button>
+      <button class="dock-btn" id="btn-spotlight" type="button">Zoom Random</button>
+      <button class="dock-btn" id="btn-reset" type="button">Reset View</button>
+    </div>
+
+    <div class="dock-divider"></div>
+
+    <div class="dock-group slider-wrap">
+      <label for="bloom-slider">Bloom</label>
+      <input type="range" id="bloom-slider" min="0.28" max="1.25" step="0.01" value="1.0" />
+    </div>
+
+    <div class="dock-divider"></div>
+
+    <div class="dock-group swatch-row" aria-label="Flower pink shade">
+      <button class="swatch active" data-palette="sakura" title="Sakura Pink" style="background: linear-gradient(135deg, #ff3b8d, #ffc2de);"></button>
+      <button class="swatch" data-palette="hotrose" title="Velvet Rose" style="background: linear-gradient(135deg, #d90b64, #ff69b4);"></button>
+      <button class="swatch" data-palette="pearl" title="Blush Pearl" style="background: linear-gradient(135deg, #ff7eb3, #fff0f7);"></button>
+    </div>
+  </nav>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // 105 authentic ways to say "I love you" across world languages
+      const LOVE_PHRASES = [
+        { text: "I love you", lang: "English" },
+        { text: "Je t'aime", lang: "French" },
+        { text: "Te amo", lang: "Spanish" },
+        { text: "Ti amo", lang: "Italian" },
+        { text: "Ich liebe dich", lang: "German" },
+        { text: "Eu te amo", lang: "Portuguese" },
+        { text: "Ik hou van jou", lang: "Dutch" },
+        { text: "Jag älskar dig", lang: "Swedish" },
+        { text: "Jeg elsker deg", lang: "Norwegian" },
+        { text: "Jeg elsker dig", lang: "Danish" },
+        { text: "Minä rakastan sinua", lang: "Finnish" },
+        { text: "Ég elska þig", lang: "Icelandic" },
+        { text: "Kocham cię", lang: "Polish" },
+        { text: "Miluji tě", lang: "Czech" },
+        { text: "Ľúbim ťa", lang: "Slovak" },
+        { text: "Szeretlek", lang: "Hungarian" },
+        { text: "Te iubesc", lang: "Romanian" },
+        { text: "Volim te", lang: "Croatian" },
+        { text: "Ljubim te", lang: "Slovenian" },
+        { text: "Të dua", lang: "Albanian" },
+        { text: "Ma armastan sind", lang: "Estonian" },
+        { text: "Es tevi mīlu", lang: "Latvian" },
+        { text: "Aš tave myliu", lang: "Lithuanian" },
+        { text: "T'estimo", lang: "Catalan" },
+        { text: "Maite zaitut", lang: "Basque" },
+        { text: "Quérote", lang: "Galician" },
+        { text: "Tá grá agam duit", lang: "Irish" },
+        { text: "Rwy'n dy garu di", lang: "Welsh" },
+        { text: "Tha gaol agam ort", lang: "Scottish Gaelic" },
+        { text: "Inħobbok", lang: "Maltese" },
+        { text: "Ech hunn dech gär", lang: "Luxembourgish" },
+        { text: "Σ' αγαπώ", lang: "Greek", roman: "S'agapo" },
+        { text: "Я тебя люблю", lang: "Russian", roman: "Ya tebya lyublyu" },
+        { text: "Я тебе кохаю", lang: "Ukrainian", roman: "Ya tebe kokhayu" },
+        { text: "Я цябе кахаю", lang: "Belarusian", roman: "Ya tsyabe kakhayu" },
+        { text: "Обичам те", lang: "Bulgarian", roman: "Obicham te" },
+        { text: "Волим те", lang: "Serbian", roman: "Volim te" },
+        { text: "Те сакам", lang: "Macedonian", roman: "Te sakam" },
+        { text: "Seni seviyorum", lang: "Turkish" },
+        { text: "Mən səni sevirəm", lang: "Azerbaijani" },
+        { text: "Men seni sevaman", lang: "Uzbek" },
+        { text: "Мен сені жақсы көремін", lang: "Kazakh", roman: "Men seni zhaqsy koremin" },
+        { text: "მიყვარხარ", lang: "Georgian", roman: "Miqvarkhar" },
+        { text: "Ես քեզ սիրում եմ", lang: "Armenian", roman: "Yes kez sirum em" },
+        { text: "愛してる", lang: "Japanese", roman: "Aishiteru" },
+        { text: "사랑해", lang: "Korean", roman: "Saranghae" },
+        { text: "我爱你", lang: "Mandarin Chinese", roman: "Wo ai ni" },
+        { text: "我愛你", lang: "Cantonese", roman: "Ngo oi nei" },
+        { text: "Anh yêu em", lang: "Vietnamese" },
+        { text: "ฉันรักคุณ", lang: "Thai", roman: "Chan rak khun" },
+        { text: "ຂ້ອຍຮັກເຈົ້າ", lang: "Lao", roman: "Khoi hak chao" },
+        { text: "ខ្ញុំស្រឡាញ់អ្នក", lang: "Khmer", roman: "Khnhom sralanh anak" },
+        { text: "ချစ်တယ်", lang: "Burmese", roman: "Chit tel" },
+        { text: "Aku cinta kamu", lang: "Indonesian" },
+        { text: "Saya cinta padamu", lang: "Malay" },
+        { text: "Mahal kita", lang: "Tagalog" },
+        { text: "Gihigugma tika", lang: "Cebuano" },
+        { text: "Ay-ayaten ka", lang: "Ilocano" },
+        { text: "Би чамд хайртай", lang: "Mongolian", roman: "Bi chamd khairtai" },
+        { text: "मैं तुमसे प्यार करता हूँ", lang: "Hindi", roman: "Main tumse pyaar karta hoon" },
+        { text: "मी तुझ्यावर प्रेम करतो", lang: "Marathi", roman: "Mi tujhyavar prem karto" },
+        { text: "আমি তোমাকে ভালোবাসি", lang: "Bengali", roman: "Ami tomake bhalobashi" },
+        { text: "நான் உன்னை காதலிக்கிறேன்", lang: "Tamil", roman: "Naan unnai kadhalikkiren" },
+        { text: "నేను నిన్ను ప్రేమిస్తున్నాను", lang: "Telugu", roman: "Nenu ninnu premistunnanu" },
+        { text: "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ", lang: "Kannada", roman: "Naanu ninnannu preetisuttene" },
+        { text: "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു", lang: "Malayalam", roman: "Njan ninne snehikkunnu" },
+        { text: "હું તને પ્રેમ કરું છું", lang: "Gujarati", roman: "Hu tane prem karu chu" },
+        { text: "ਮੈਂ ਤੁਹਾਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ", lang: "Punjabi", roman: "Main tuhanu pyaar karda haan" },
+        { text: "میں تم سے پیار کرتا ہوں", lang: "Urdu", roman: "Main tum se pyaar karta hoon" },
+        { text: "म तिमीलाई माया गर्छु", lang: "Nepali", roman: "Ma timilai maya garchu" },
+        { text: "මම ඔයාට ආදරෙයි", lang: "Sinhala", roman: "Mama oyata adarei" },
+        { text: "ମୁଁ ତୁମକୁ ଭଲପାଏ", lang: "Odia", roman: "Mu tumaku bhalapae" },
+        { text: "মই তোমাক ভাল পাওঁ", lang: "Assamese", roman: "Moi tomak bhal pau" },
+        { text: "أحبك", lang: "Arabic", roman: "Uhibbuk" },
+        { text: "دوستت دارم", lang: "Persian", roman: "Dooset daram" },
+        { text: "אני אוהב אותך", lang: "Hebrew", roman: "Ani ohev otakh" },
+        { text: "Ez ji te hez dikim", lang: "Kurdish" },
+        { text: "زه تا سره مینه لرم", lang: "Pashto", roman: "Za ta sara meena laram" },
+        { text: "Nakupenda", lang: "Swahili" },
+        { text: "Ngiyakuthanda", lang: "Zulu" },
+        { text: "Ndiyakuthanda", lang: "Xhosa" },
+        { text: "Ek het jou lief", lang: "Afrikaans" },
+        { text: "Mo nifẹ rẹ", lang: "Yoruba" },
+        { text: "A hụrụ m gị n'anya", lang: "Igbo" },
+        { text: "Ina son ka", lang: "Hausa" },
+        { text: "እወድሻለሁ", lang: "Amharic", roman: "Ewedshalehu" },
+        { text: "Waan ku jeclahay", lang: "Somali" },
+        { text: "Tiako ianao", lang: "Malagasy" },
+        { text: "Ndinokuda", lang: "Shona" },
+        { text: "Ndagukunda", lang: "Kinyarwanda" },
+        { text: "Aloha au iā 'oe", lang: "Hawaiian" },
+        { text: "Kei te aroha au ki a koe", lang: "Māori" },
+        { text: "Ou te alofa ia te oe", lang: "Samoan" },
+        { text: "Ua here vau ia oe", lang: "Tahitian" },
+        { text: "Au domoni iko", lang: "Fijian" },
+        { text: "Kuyayki", lang: "Quechua" },
+        { text: "Rohayhu", lang: "Guarani" },
+        { text: "Nimitznequi", lang: "Nahuatl" },
+        { text: "Ayóóʼánííníshʼní", lang: "Navajo" },
+        { text: "Te amo", lang: "Latin" },
+        { text: "Mi amas vin", lang: "Esperanto" },
+        { text: "Mwen renmen ou", lang: "Haitian Creole" },
+        { text: "Mo kontan twa", lang: "Mauritian Creole" },
+        { text: "Aroha nui", lang: "Māori (Warm)" },
+        { text: "Liefde vir jou", lang: "Afrikaans (Poetic)" }
+      ];
+
+      // Color palettes (all centered around luminous pink flower tones)
+      const PALETTES = {
+        sakura: {
+          core: 0xffe0a8,
+          layers: [0xff2e7e, 0xff5ca2, 0xff8bc2, 0xffc2e2],
+          veil: [0xff1f70, 0xff4791, 0xff73b0, 0xff9ec9],
+          stem: 0x4cc489,
+          leaf: 0x6ce0a6,
+          halo: "rgba(255, 77, 154, 0.36)"
+        },
+        hotrose: {
+          core: 0xffd59e,
+          layers: [0xd90b5c, 0xf22979, 0xff549b, 0xff8cc0],
+          veil: [0xb8084d, 0xdb1866, 0xf53d87, 0xff69a8],
+          stem: 0x3ea875,
+          leaf: 0x5bc792,
+          halo: "rgba(232, 20, 108, 0.42)"
+        },
+        pearl: {
+          core: 0xfff0c4,
+          layers: [0xff6ca8, 0xff94c2, 0xffbddb, 0xffe8f3],
+          veil: [0xff5299, 0xff7eb3, 0xffa8ce, 0xffd1e6],
+          stem: 0x6fd4a8,
+          leaf: 0x8ee5be,
+          halo: "rgba(255, 148, 200, 0.34)"
+        }
+      };
+
+      let currentPaletteKey = "sakura";
+      let autoRotate = true;
+      let bloomFactor = 1.0;
+
+      // Setup Three.js Renderer & Scene
+      const container = document.getElementById("canvas-container");
+      const scene = new THREE.Scene();
+
+      const camera = new THREE.PerspectiveCamera(
+        45,
+        window.innerWidth / window.innerHeight,
+        0.08,
+        120
+      );
+
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: "high-performance"
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      container.appendChild(renderer.domElement);
+
+      const maxAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy() || 4, 8);
+
+      // Build crisp Texture Atlases for all 105 phrases (2 atlases of 2048x2048, 4 cols x 16 rows = 64 tiles each)
+      const ATLAS_COLS = 4;
+      const ATLAS_ROWS = 16;
+      const PER_ATLAS = ATLAS_COLS * ATLAS_ROWS;
+      const TILE_W = 512;
+      const TILE_H = 128;
+
+      function createPhraseAtlases(phrases) {
+        const atlases = [];
+        const numAtlases = Math.ceil(phrases.length / PER_ATLAS);
+
+        for (let a = 0; a < numAtlases; a++) {
+          const canvas = document.createElement("canvas");
+          canvas.width = ATLAS_COLS * TILE_W;
+          canvas.height = ATLAS_ROWS * TILE_H;
+          const ctx = canvas.getContext("2d");
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          const startIdx = a * PER_ATLAS;
+          const endIdx = Math.min(startIdx + PER_ATLAS, phrases.length);
+
+          for (let i = startIdx; i < endIdx; i++) {
+            const localIdx = i - startIdx;
+            const col = localIdx % ATLAS_COLS;
+            const row = Math.floor(localIdx / ATLAS_COLS);
+            const cx = col * TILE_W + TILE_W * 0.5;
+            const cy = row * TILE_H + TILE_H * 0.52;
+
+            const phrase = phrases[i].text;
+
+            let fontSize = 58;
+            ctx.font = `700 ${fontSize}px "Inter", "Noto Sans", "Segoe UI", system-ui, sans-serif`;
+            let measured = ctx.measureText(phrase).width;
+            while (measured > TILE_W - 34 && fontSize > 24) {
+              fontSize -= 2;
+              ctx.font = `700 ${fontSize}px "Inter", "Noto Sans", "Segoe UI", system-ui, sans-serif`;
+              measured = ctx.measureText(phrase).width;
+            }
+
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+
+            ctx.save();
+            ctx.shadowColor = "rgba(255, 255, 255, 0.9)";
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText(phrase, cx, cy);
+            ctx.restore();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText(phrase, cx, cy);
+          }
+
+          const tex = new THREE.CanvasTexture(canvas);
+          tex.anisotropy = maxAnisotropy;
+          tex.minFilter = THREE.LinearMipmapLinearFilter;
+          tex.magFilter = THREE.LinearFilter;
+          tex.needsUpdate = true;
+          atlases.push(tex);
+        }
+
+        return atlases;
+      }
+
+      const phraseAtlases = createPhraseAtlases(LOVE_PHRASES);
+
+      // Sculpted lotus-rose petal surface parametric evaluator
+      function petalSurfacePoint(u, v, petalH, maxW, cupDepth, archDepth, tipCurl) {
+        // u in [-1, 1], v in [0, 1]
+        // Classic tapered lotus/rose petal silhouette
+        const widthEnv = Math.sin(Math.pow(v, 0.78) * Math.PI) * (1 - 0.14 * Math.pow(v, 3));
+        const x = u * (maxW * 0.5) * widthEnv;
+        const y = v * petalH;
+        // Concave cup across width (u) + graceful forward belly + subtle outward curl at tip
+        const transverseCup = -cupDepth * widthEnv * (u * u);
+        const longitudinalArch = Math.sin(v * Math.PI) * archDepth;
+        const lipCurl = Math.pow(Math.max(0, v - 0.62) / 0.38, 2.0) * tipCurl;
+        const z = transverseCup + longitudinalArch - lipCurl;
+        return new THREE.Vector3(x, y, z);
+      }
+
+      // Gossamer translucent petal silhouette mesh so every sculpted petal reads unmistakably in 3D
+      function createPetalVeilGeometry(petalH, maxW, cupDepth, archDepth, tipCurl) {
+        const segU = 12;
+        const segV = 16;
+        const geo = new THREE.BufferGeometry();
+        const positions = [];
+        const uvs = [];
+        const indices = [];
+
+        for (let iv = 0; iv <= segV; iv++) {
+          const v = iv / segV;
+          for (let iu = 0; iu <= segU; iu++) {
+            const u = (iu / segU) * 2 - 1;
+            const pt = petalSurfacePoint(u, v, petalH, maxW, cupDepth, archDepth, tipCurl);
+            // Offset slightly behind text ribbons
+            positions.push(pt.x, pt.y, pt.z - 0.025);
+            uvs.push(iu / segU, v);
+          }
+        }
+
+        for (let iv = 0; iv < segV; iv++) {
+          for (let iu = 0; iu < segU; iu++) {
+            const a = iv * (segU + 1) + iu;
+            const b = a + 1;
+            const c = a + (segU + 1);
+            const d = c + 1;
+            indices.push(a, b, d, a, d, c);
+          }
+        }
+
+        geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        return geo;
+      }
+
+      // Soft gradient texture for the gossamer petal veil (brighter edge rim, soft center)
+      function createVeilGradientTexture() {
+        const c = document.createElement("canvas");
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext("2d");
+        const grad = ctx.createLinearGradient(0, 128, 0, 0);
+        grad.addColorStop(0, "rgba(255, 160, 210, 0.35)");
+        grad.addColorStop(0.55, "rgba(255, 200, 230, 0.18)");
+        grad.addColorStop(0.92, "rgba(255, 240, 248, 0.42)");
+        grad.addColorStop(1, "rgba(255, 255, 255, 0.65)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 128, 128);
+        return new THREE.CanvasTexture(c);
+      }
+
+      const veilTexture = createVeilGradientTexture();
+
+      // Build a curved 3D text strip conformed directly onto the parametric petal surface
+      function createPetalPhraseGeometry(phraseIdx, uStart, uEnd, vBottom, vTop, petalH, maxW, cupDepth, archDepth, tipCurl) {
+        const segX = 6;
+        const geo = new THREE.BufferGeometry();
+        const positions = [];
+        const uvs = [];
+        const indices = [];
+
+        const localIdx = phraseIdx % PER_ATLAS;
+        const col = localIdx % ATLAS_COLS;
+        const row = Math.floor(localIdx / ATLAS_COLS);
+        const uMin = (col + 0.015) / ATLAS_COLS;
+        const uMax = (col + 0.985) / ATLAS_COLS;
+        const vMax = 1 - (row + 0.04) / ATLAS_ROWS;
+        const vMin = 1 - (row + 0.96) / ATLAS_ROWS;
+
+        for (let iy = 0; iy <= 1; iy++) {
+          const v = iy === 0 ? vBottom : vTop;
+          const texV = iy === 0 ? vMin : vMax;
+          for (let ix = 0; ix <= segX; ix++) {
+            const fracX = ix / segX;
+            const u = uStart + fracX * (uEnd - uStart);
+            const pt = petalSurfacePoint(u, v, petalH, maxW, cupDepth, archDepth, tipCurl);
+            positions.push(pt.x, pt.y, pt.z);
+            uvs.push(uMin + fracX * (uMax - uMin), texV);
+          }
+        }
+
+        for (let ix = 0; ix < segX; ix++) {
+          const a = ix;
+          const b = ix + 1;
+          const c = ix + (segX + 1);
+          const d = c + 1;
+          indices.push(a, b, d, a, d, c);
+        }
+
+        geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+        geo.setIndex(indices);
+        return geo;
+      }
+
+      // Simple curved strip for core / stem / leaves
+      function createSimpleCurvedPhraseGeometry(phraseIdx, width, height, bendZ) {
+        const segsX = 6;
+        const geo = new THREE.PlaneGeometry(width, height, segsX, 1);
+        const pos = geo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i);
+          const normX = x / (width * 0.5);
+          pos.setZ(i, -bendZ * (normX * normX));
+        }
+        pos.needsUpdate = true;
+
+        const localIdx = phraseIdx % PER_ATLAS;
+        const col = localIdx % ATLAS_COLS;
+        const row = Math.floor(localIdx / ATLAS_COLS);
+        const uMin = (col + 0.015) / ATLAS_COLS;
+        const uMax = (col + 0.985) / ATLAS_COLS;
+        const vMax = 1 - (row + 0.04) / ATLAS_ROWS;
+        const vMin = 1 - (row + 0.96) / ATLAS_ROWS;
+
+        const uv = geo.attributes.uv;
+        for (let i = 0; i < uv.count; i++) {
+          uv.setXY(i, uMin + uv.getX(i) * (uMax - uMin), vMin + uv.getY(i) * (vMax - vMin));
+        }
+        uv.needsUpdate = true;
+        return geo;
+      }
+
+      // Root flower group
+      const flowerRoot = new THREE.Group();
+      scene.add(flowerRoot);
+
+      const petalGroups = [];
+      const interactiveMeshes = [];
+      const layerMaterials = [];
+      const veilMaterials = [];
+
+      const pal = PALETTES[currentPaletteKey];
+
+      function makePhraseMaterial(atlasIdx, hexColor, opacity) {
+        return new THREE.MeshBasicMaterial({
+          map: phraseAtlases[atlasIdx],
+          color: new THREE.Color(hexColor),
+          transparent: true,
+          opacity: opacity,
+          alphaTest: 0.12,
+          depthWrite: true,
+          side: THREE.DoubleSide
+        });
+      }
+
+      // 4 Distinct Concentric Whorls of Sculpted Lotus-Rose Petals (26 distinct petals)
+      const WHORLS = [
+        { count: 5, baseR: 0.24, petalH: 2.35, maxW: 1.55, baseTilt: 0.24, rows: 9,  yOffset: 0.22, cup: 0.42, arch: 0.34, curl: 0.16 },
+        { count: 6, baseR: 0.42, petalH: 2.95, maxW: 2.15, baseTilt: 0.50, rows: 10, yOffset: 0.10, cup: 0.50, arch: 0.44, curl: 0.28 },
+        { count: 7, baseR: 0.60, petalH: 3.45, maxW: 2.55, baseTilt: 0.78, rows: 11, yOffset: -0.02, cup: 0.54, arch: 0.50, curl: 0.38 },
+        { count: 8, baseR: 0.76, petalH: 3.85, maxW: 2.85, baseTilt: 1.04, rows: 12, yOffset: -0.14, cup: 0.56, arch: 0.54, curl: 0.48 }
+      ];
+
+      for (let l = 0; l < WHORLS.length; l++) {
+        layerMaterials.push(
+          phraseAtlases.map((_, aIdx) => makePhraseMaterial(aIdx, pal.layers[l], 0.98))
+        );
+        veilMaterials.push(
+          new THREE.MeshBasicMaterial({
+            map: veilTexture,
+            color: new THREE.Color(pal.veil[l]),
+            transparent: true,
+            opacity: 0.16,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+            side: THREE.DoubleSide
+          })
+        );
+      }
+
+      const coreMaterials = phraseAtlases.map((_, aIdx) =>
+        makePhraseMaterial(aIdx, pal.core, 0.98)
+      );
+      const stemMaterials = phraseAtlases.map((_, aIdx) =>
+        makePhraseMaterial(aIdx, pal.stem, 0.92)
+      );
+      const leafMaterials = phraseAtlases.map((_, aIdx) =>
+        makePhraseMaterial(aIdx, pal.leaf, 0.94)
+      );
+
+      let phraseCursor = 0;
+      function nextPhraseIndex() {
+        const idx = phraseCursor % LOVE_PHRASES.length;
+        phraseCursor++;
+        return idx;
+      }
+
+      WHORLS.forEach((whorl, layerIdx) => {
+        const angleStep = (Math.PI * 2) / whorl.count;
+        const whorlTwist = layerIdx * 0.52;
+
+        for (let p = 0; p < whorl.count; p++) {
+          const theta = p * angleStep + whorlTwist;
+
+          const radialHolder = new THREE.Group();
+          radialHolder.rotation.y = theta;
+          radialHolder.position.y = whorl.yOffset;
+          flowerRoot.add(radialHolder);
+
+          const petalPivot = new THREE.Group();
+          petalPivot.position.z = whorl.baseR;
+          petalPivot.rotation.x = whorl.baseTilt * bloomFactor;
+          radialHolder.add(petalPivot);
+
+          petalGroups.push({
+            group: petalPivot,
+            baseTilt: whorl.baseTilt,
+            layerIdx: layerIdx,
+            phase: theta + layerIdx * 0.8
+          });
+
+          // Gossamer luminous veil giving each sculpted petal a clear 3D silhouette
+          const veilGeo = createPetalVeilGeometry(
+            whorl.petalH, whorl.maxW, whorl.cup, whorl.arch, whorl.curl
+          );
+          const veilMesh = new THREE.Mesh(veilGeo, veilMaterials[layerIdx]);
+          petalPivot.add(veilMesh);
+
+          // Fill the entire petal silhouette with rows of crisp "I love you" phrases
+          const vMinStart = 0.10;
+          const vMaxEnd = 0.95;
+          const rowStep = (vMaxEnd - vMinStart) / whorl.rows;
+
+          for (let r = 0; r < whorl.rows; r++) {
+            const vBottom = vMinStart + r * rowStep;
+            const vTop = vBottom + rowStep * 0.92;
+            const vMid = (vBottom + vTop) * 0.5;
+            const widthEnv = Math.sin(Math.pow(vMid, 0.78) * Math.PI);
+            const approxW = whorl.maxW * widthEnv;
+
+            // Split the widest midsection of larger petals into 2 phrases side by side
+            const colsInRow = (approxW > 1.85 && vMid > 0.28 && vMid < 0.78) ? 2 : 1;
+
+            for (let c = 0; c < colsInRow; c++) {
+              const uStart = colsInRow === 2 ? (c === 0 ? -0.96 : 0.03) : -0.95;
+              const uEnd = colsInRow === 2 ? (c === 0 ? -0.03 : 0.96) : 0.95;
+
+              const pIdx = nextPhraseIndex();
+              const atlasIdx = Math.floor(pIdx / PER_ATLAS);
+              const geo = createPetalPhraseGeometry(
+                pIdx, uStart, uEnd, vBottom, vTop,
+                whorl.petalH, whorl.maxW, whorl.cup, whorl.arch, whorl.curl
+              );
+              const mesh = new THREE.Mesh(geo, layerMaterials[layerIdx][atlasIdx]);
+              mesh.userData = {
+                phraseIdx: pIdx,
+                phrase: LOVE_PHRASES[pIdx],
+                layerIdx: layerIdx,
+                atlasIdx: atlasIdx
+              };
+
+              petalPivot.add(mesh);
+              interactiveMeshes.push(mesh);
+            }
+          }
+        }
+      });
+
+      // Warm Luminous Heart / Stamen Cluster at the center
+      const coreGroup = new THREE.Group();
+      coreGroup.position.y = 0.48;
+      flowerRoot.add(coreGroup);
+
+      for (let i = 0; i < 20; i++) {
+        const t = i / 20;
+        const angle = i * 2.39996;
+        const rad = 0.06 + Math.sqrt(t) * 0.44;
+        const y = 0.25 + (1 - t) * 0.52;
+
+        const pIdx = nextPhraseIndex();
+        const atlasIdx = Math.floor(pIdx / PER_ATLAS);
+        const geo = createSimpleCurvedPhraseGeometry(pIdx, 0.56, 0.16, 0.04);
+        const mesh = new THREE.Mesh(geo, coreMaterials[atlasIdx]);
+
+        mesh.position.set(Math.cos(angle) * rad, y, Math.sin(angle) * rad);
+        mesh.rotation.y = -angle + Math.PI * 0.5;
+        mesh.rotation.x = -0.35 - t * 0.35;
+        mesh.userData = {
+          phraseIdx: pIdx,
+          phrase: LOVE_PHRASES[pIdx],
+          layerIdx: -1,
+          atlasIdx: atlasIdx
+        };
+        coreGroup.add(mesh);
+        interactiveMeshes.push(mesh);
+      }
+
+      // Graceful Curved Stem & 2 Sculpted Leaves also made of "I love you" phrases
+      const stemGroup = new THREE.Group();
+      flowerRoot.add(stemGroup);
+
+      const STEM_STEPS = 16;
+      for (let s = 0; s < STEM_STEPS; s++) {
+        const t = s / (STEM_STEPS - 1);
+        const y = -0.25 - t * 4.4;
+        const x = Math.sin(t * 2.0) * 0.34;
+        const z = Math.cos(t * 1.5) * 0.12 - 0.12;
+
+        for (let k = 0; k < 2; k++) {
+          const pIdx = nextPhraseIndex();
+          const atlasIdx = Math.floor(pIdx / PER_ATLAS);
+          const geo = createSimpleCurvedPhraseGeometry(pIdx, 0.78, 0.24, 0.04);
+          const mesh = new THREE.Mesh(geo, stemMaterials[atlasIdx]);
+          mesh.position.set(x, y, z);
+          mesh.rotation.y = k * (Math.PI * 0.5) + t * 1.2;
+          mesh.rotation.z = Math.PI * 0.5;
+          mesh.userData = {
+            phraseIdx: pIdx,
+            phrase: LOVE_PHRASES[pIdx],
+            layerIdx: -2,
+            atlasIdx: atlasIdx
+          };
+          stemGroup.add(mesh);
+          interactiveMeshes.push(mesh);
+        }
+      }
+
+      const LEAVES = [
+        { y: -1.75, side: 1, yaw: 0.45, pitch: 0.92 },
+        { y: -2.85, side: -1, yaw: 2.55, pitch: 1.02 }
+      ];
+
+      LEAVES.forEach((leafCfg) => {
+        const leafHolder = new THREE.Group();
+        leafHolder.position.set(leafCfg.side * 0.16, leafCfg.y, 0);
+        leafHolder.rotation.y = leafCfg.yaw;
+        leafHolder.rotation.x = leafCfg.pitch;
+        stemGroup.add(leafHolder);
+
+        const rows = 7;
+        for (let r = 0; r < rows; r++) {
+          const v = (r + 0.5) / rows;
+          const w = Math.sin(v * Math.PI) * 1.65 + 0.25;
+          const pIdx = nextPhraseIndex();
+          const atlasIdx = Math.floor(pIdx / PER_ATLAS);
+          const geo = createSimpleCurvedPhraseGeometry(pIdx, w, 0.29, 0.12);
+          const mesh = new THREE.Mesh(geo, leafMaterials[atlasIdx]);
+          mesh.position.set(0, v * 2.15, Math.sin(v * Math.PI) * 0.24);
+          mesh.rotation.x = -0.14 + v * 0.42;
+          mesh.userData = {
+            phraseIdx: pIdx,
+            phrase: LOVE_PHRASES[pIdx],
+            layerIdx: -3,
+            atlasIdx: atlasIdx
+          };
+          leafHolder.add(mesh);
+          interactiveMeshes.push(mesh);
+        }
+      });
+
+      // Soft Glowing Core Halo Sprite
+      function createHaloTexture(colorCss) {
+        const c = document.createElement("canvas");
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext("2d");
+        const grad = ctx.createRadialGradient(128, 128, 8, 128, 128, 126);
+        grad.addColorStop(0, colorCss);
+        grad.addColorStop(0.45, "rgba(255, 77, 148, 0.12)");
+        grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 256, 256);
+        return new THREE.CanvasTexture(c);
+      }
+
+      const haloMat = new THREE.SpriteMaterial({
+        map: createHaloTexture(pal.halo),
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      const haloSprite = new THREE.Sprite(haloMat);
+      haloSprite.scale.set(11.0, 11.0, 1);
+      haloSprite.position.set(0, 1.1, 0);
+      flowerRoot.add(haloSprite);
+
+      // Ambient Floating Pink Stardust Particles
+      const PARTICLE_COUNT = 260;
+      const pGeo = new THREE.BufferGeometry();
+      const pPos = new Float32Array(PARTICLE_COUNT * 3);
+      for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const r = 4.5 + Math.random() * 14;
+        const theta = Math.random() * Math.PI * 2;
+        const y = (Math.random() - 0.45) * 14;
+        pPos[i * 3] = Math.cos(theta) * r;
+        pPos[i * 3 + 1] = y;
+        pPos[i * 3 + 2] = Math.sin(theta) * r;
+      }
+      pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+
+      const sparkleTex = createHaloTexture("rgba(255, 204, 230, 0.95)");
+      const pMat = new THREE.PointsMaterial({
+        size: 0.22,
+        map: sparkleTex,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      const sparkles = new THREE.Points(pGeo, pMat);
+      scene.add(sparkles);
+
+      // Highlight State for Hover / Spotlight
+      let highlightedMesh = null;
+      let originalHighlightMat = null;
+      const highlightMatCache = new Map();
+
+      function getHighlightMaterial(atlasIdx) {
+        if (!highlightMatCache.has(atlasIdx)) {
+          highlightMatCache.set(
+            atlasIdx,
+            new THREE.MeshBasicMaterial({
+              map: phraseAtlases[atlasIdx],
+              color: new THREE.Color(0xffffff),
+              transparent: true,
+              opacity: 1.0,
+              alphaTest: 0.08,
+              depthWrite: true,
+              side: THREE.DoubleSide
+            })
+          );
+        }
+        return highlightMatCache.get(atlasIdx);
+      }
+
+      const inspectorCard = document.getElementById("inspector-card");
+      const inspectorPhrase = document.getElementById("inspector-phrase");
+      const inspectorMeta = document.getElementById("inspector-meta");
+      let inspectorTimeout = null;
+
+      function setHighlight(mesh, autoHideMs) {
+        if (highlightedMesh && originalHighlightMat) {
+          highlightedMesh.material = originalHighlightMat;
+        }
+        highlightedMesh = mesh;
+        if (!mesh) {
+          originalHighlightMat = null;
+          return;
+        }
+        originalHighlightMat = mesh.material;
+        mesh.material = getHighlightMaterial(mesh.userData.atlasIdx);
+
+        const info = mesh.userData.phrase;
+        inspectorPhrase.textContent = info.text;
+        inspectorMeta.innerHTML = info.roman
+          ? `<strong>${info.lang}</strong> · ${info.roman}`
+          : `<strong>${info.lang}</strong>`;
+        inspectorCard.classList.add("visible");
+
+        if (inspectorTimeout) clearTimeout(inspectorTimeout);
+        if (autoHideMs) {
+          inspectorTimeout = setTimeout(() => {
+            inspectorCard.classList.remove("visible");
+          }, autoHideMs);
+        }
+      }
+
+      // Smooth Custom Orbit + Deep Macro Zoom Camera Controller
+      const DEFAULT_STATE = {
+        theta: 0.42,
+        phi: 1.12,
+        radius: 10.0,
+        target: new THREE.Vector3(0, 0.85, 0)
+      };
+
+      const camState = {
+        theta: DEFAULT_STATE.theta,
+        phi: DEFAULT_STATE.phi,
+        radius: DEFAULT_STATE.radius,
+        target: DEFAULT_STATE.target.clone(),
+        goalTheta: DEFAULT_STATE.theta,
+        goalPhi: DEFAULT_STATE.phi,
+        goalRadius: DEFAULT_STATE.radius,
+        goalTarget: DEFAULT_STATE.target.clone()
+      };
+
+      function updateCameraFromSpherical() {
+        camState.phi = Math.max(0.08, Math.min(Math.PI - 0.12, camState.phi));
+        camState.goalPhi = Math.max(0.08, Math.min(Math.PI - 0.12, camState.goalPhi));
+        camState.radius = Math.max(0.65, Math.min(22, camState.radius));
+        camState.goalRadius = Math.max(0.65, Math.min(22, camState.goalRadius));
+
+        const sinPhi = Math.sin(camState.phi);
+        const x = camState.target.x + camState.radius * sinPhi * Math.sin(camState.theta);
+        const y = camState.target.y + camState.radius * Math.cos(camState.phi);
+        const z = camState.target.z + camState.radius * sinPhi * Math.cos(camState.theta);
+
+        camera.position.set(x, y, z);
+        camera.lookAt(camState.target);
+      }
+
+      // Smoothly fly camera right up to any specific phrase mesh
+      function focusOnPhraseMesh(mesh) {
+        if (!mesh) return;
+        setHighlight(mesh, 6500);
+        autoRotate = false;
+        updateRotateButton();
+
+        flowerRoot.updateMatrixWorld(true);
+        mesh.geometry.computeBoundingBox();
+        const centerLocal = new THREE.Vector3();
+        mesh.geometry.boundingBox.getCenter(centerLocal);
+        const worldPos = centerLocal.applyMatrix4(mesh.matrixWorld);
+
+        const outward = new THREE.Vector3(worldPos.x, worldPos.y * 0.3 + 0.55, worldPos.z);
+        if (outward.lengthSq() < 0.01) outward.set(0, 0.6, 1);
+        outward.normalize();
+
+        camState.goalTarget.copy(worldPos);
+        camState.goalRadius = 1.75;
+        camState.goalTheta = Math.atan2(outward.x, outward.z);
+        camState.goalPhi = Math.acos(Math.max(-0.82, Math.min(0.82, outward.y)));
+      }
+
+      function resetCamera() {
+        camState.goalTarget.copy(DEFAULT_STATE.target);
+        camState.goalRadius = DEFAULT_STATE.radius;
+        camState.goalPhi = DEFAULT_STATE.phi;
+        camState.goalTheta = camState.theta;
+        setHighlight(null);
+        inspectorCard.classList.remove("visible");
+      }
+
+      // Pointer & Touch Interactions
+      let isDragging = false;
+      let dragMoved = false;
+      let prevX = 0;
+      let prevY = 0;
+      let pinchStartDist = 0;
+      let pinchStartRadius = 10;
+
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+
+      function pickMeshAt(clientX, clientY) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+        const hits = raycaster.intersectObjects(interactiveMeshes, false);
+        return hits.length > 0 ? hits[0].object : null;
+      }
+
+      renderer.domElement.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "touch") return;
+        isDragging = true;
+        dragMoved = false;
+        prevX = e.clientX;
+        prevY = e.clientY;
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (e.pointerType === "touch") return;
+        if (isDragging) {
+          const dx = e.clientX - prevX;
+          const dy = e.clientY - prevY;
+          if (Math.abs(dx) + Math.abs(dy) > 3) dragMoved = true;
+          prevX = e.clientX;
+          prevY = e.clientY;
+
+          camState.goalTheta -= dx * 0.0065;
+          camState.goalPhi -= dy * 0.0065;
+        } else {
+          const hit = pickMeshAt(e.clientX, e.clientY);
+          if (hit) {
+            renderer.domElement.style.cursor = "pointer";
+            if (hit !== highlightedMesh) {
+              setHighlight(hit, 2800);
+            }
+          } else {
+            renderer.domElement.style.cursor = "grab";
+          }
+        }
+      });
+
+      window.addEventListener("pointerup", (e) => {
+        if (e.pointerType === "touch") return;
+        if (isDragging && !dragMoved) {
+          const hit = pickMeshAt(e.clientX, e.clientY);
+          if (hit) {
+            focusOnPhraseMesh(hit);
+          }
+        }
+        isDragging = false;
+      });
+
+      renderer.domElement.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const zoomFactor = 1 + Math.sign(e.deltaY) * 0.11;
+        camState.goalRadius *= zoomFactor;
+      }, { passive: false });
+
+      renderer.domElement.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 1) {
+          isDragging = true;
+          dragMoved = false;
+          prevX = e.touches[0].clientX;
+          prevY = e.touches[0].clientY;
+        } else if (e.touches.length === 2) {
+          isDragging = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          pinchStartDist = Math.hypot(dx, dy);
+          pinchStartRadius = camState.goalRadius;
+        }
+      }, { passive: true });
+
+      renderer.domElement.addEventListener("touchmove", (e) => {
+        if (e.touches.length === 1 && isDragging) {
+          const dx = e.touches[0].clientX - prevX;
+          const dy = e.touches[0].clientY - prevY;
+          if (Math.abs(dx) + Math.abs(dy) > 4) dragMoved = true;
+          prevX = e.touches[0].clientX;
+          prevY = e.touches[0].clientY;
+          camState.goalTheta -= dx * 0.0075;
+          camState.goalPhi -= dy * 0.0075;
+        } else if (e.touches.length === 2 && pinchStartDist > 0) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 10) {
+            camState.goalRadius = pinchStartRadius * (pinchStartDist / dist);
+          }
+        }
+      }, { passive: true });
+
+      renderer.domElement.addEventListener("touchend", (e) => {
+        if (isDragging && !dragMoved && e.changedTouches.length === 1) {
+          const t = e.changedTouches[0];
+          const hit = pickMeshAt(t.clientX, t.clientY);
+          if (hit) focusOnPhraseMesh(hit);
+        }
+        isDragging = false;
+      });
+
+      // UI Controls Wiring
+      const btnRotate = document.getElementById("btn-rotate");
+      const btnSpotlight = document.getElementById("btn-spotlight");
+      const btnReset = document.getElementById("btn-reset");
+      const bloomSlider = document.getElementById("bloom-slider");
+      const btnSearch = document.getElementById("btn-search");
+      const searchDrawer = document.getElementById("search-drawer");
+      const langSearchInput = document.getElementById("lang-search-input");
+      const langListEl = document.getElementById("lang-list");
+      const btnReel = document.getElementById("btn-reel");
+      const btnRestoreUi = document.getElementById("btn-restore-ui");
+
+      function updateRotateButton() {
+        btnRotate.classList.toggle("active", autoRotate);
+        btnRotate.textContent = autoRotate ? "Auto-Spin" : "Paused";
+      }
+
+      btnRotate.addEventListener("click", () => {
+        autoRotate = !autoRotate;
+        updateRotateButton();
+      });
+
+      btnSpotlight.addEventListener("click", () => {
+        const petalOnly = interactiveMeshes.filter((m) => m.userData.layerIdx >= 0);
+        const randomMesh = petalOnly[Math.floor(Math.random() * petalOnly.length)];
+        focusOnPhraseMesh(randomMesh);
+      });
+
+      btnReset.addEventListener("click", () => {
+        resetCamera();
+        autoRotate = true;
+        updateRotateButton();
+      });
+
+      bloomSlider.addEventListener("input", (e) => {
+        bloomFactor = parseFloat(e.target.value);
+      });
+
+      // Palette switching
+      document.querySelectorAll(".swatch").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const key = btn.getAttribute("data-palette");
+          if (!PALETTES[key]) return;
+          currentPaletteKey = key;
+          document.querySelectorAll(".swatch").forEach((s) => s.classList.remove("active"));
+          btn.classList.add("active");
+
+          const p = PALETTES[key];
+          layerMaterials.forEach((mats, lIdx) => {
+            mats.forEach((m) => m.color.setHex(p.layers[lIdx]));
+          });
+          veilMaterials.forEach((m, lIdx) => m.color.setHex(p.veil[lIdx]));
+          coreMaterials.forEach((m) => m.color.setHex(p.core));
+          stemMaterials.forEach((m) => m.color.setHex(p.stem));
+          leafMaterials.forEach((m) => m.color.setHex(p.leaf));
+          haloMat.map.dispose();
+          haloMat.map = createHaloTexture(p.halo);
+          haloMat.needsUpdate = true;
+        });
+      });
+
+      // Language Finder Drawer
+      function renderLanguageList(query) {
+        const q = (query || "").trim().toLowerCase();
+        langListEl.innerHTML = "";
+        const filtered = LOVE_PHRASES.filter((item) => {
+          if (!q) return true;
+          return (
+            item.lang.toLowerCase().includes(q) ||
+            item.text.toLowerCase().includes(q) ||
+            (item.roman && item.roman.toLowerCase().includes(q))
+          );
+        });
+
+        filtered.forEach((item) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "lang-item";
+          btn.innerHTML = `
+            <span class="lang-item-phrase">${item.text}</span>
+            <span class="lang-item-name">${item.lang}${item.roman ? " · " + item.roman : ""}</span>
+          `;
+          btn.addEventListener("click", () => {
+            const match = interactiveMeshes.find(
+              (m) => m.userData.phrase.lang === item.lang && m.userData.layerIdx >= 0
+            ) || interactiveMeshes.find((m) => m.userData.phrase.lang === item.lang);
+            if (match) {
+              focusOnPhraseMesh(match);
+              searchDrawer.classList.remove("open");
+              btnSearch.classList.remove("active");
+            }
+          });
+          langListEl.appendChild(btn);
+        });
+      }
+
+      renderLanguageList("");
+
+      btnSearch.addEventListener("click", () => {
+        const isOpen = searchDrawer.classList.toggle("open");
+        btnSearch.classList.toggle("active", isOpen);
+        if (isOpen) {
+          setTimeout(() => langSearchInput.focus(), 60);
+        }
+      });
+
+      langSearchInput.addEventListener("input", (e) => {
+        renderLanguageList(e.target.value);
+      });
+
+      btnReel.addEventListener("click", () => {
+        document.body.classList.add("reel-mode");
+        searchDrawer.classList.remove("open");
+        btnSearch.classList.remove("active");
+      });
+
+      btnRestoreUi.addEventListener("click", () => {
+        document.body.classList.remove("reel-mode");
+      });
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // Animation Loop
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.getElapsedTime();
+
+        if (autoRotate && !isDragging) {
+          camState.goalTheta += dt * 0.24;
+        }
+
+        const damp = 1 - Math.exp(-7.5 * dt);
+        camState.theta += (camState.goalTheta - camState.theta) * damp;
+        camState.phi += (camState.goalPhi - camState.phi) * damp;
+        camState.radius += (camState.goalRadius - camState.radius) * damp;
+        camState.target.lerp(camState.goalTarget, damp);
+
+        updateCameraFromSpherical();
+
+        for (let i = 0; i < petalGroups.length; i++) {
+          const pg = petalGroups[i];
+          const breath = Math.sin(elapsed * 1.15 + pg.phase) * 0.024;
+          const targetPitch = pg.baseTilt * bloomFactor + breath;
+          pg.group.rotation.x += (targetPitch - pg.group.rotation.x) * 0.12;
+        }
+
+        flowerRoot.position.y = Math.sin(elapsed * 0.8) * 0.12;
+        sparkles.rotation.y = elapsed * 0.04;
+
+        renderer.render(scene, camera);
+      }
+
+      updateCameraFromSpherical();
+      animate();
+    })();
+  </script>
+</body>
+</html>
